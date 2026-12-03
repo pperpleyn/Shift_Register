@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}{{ stu.full_name }}{% endblock %}
+
+{% block content %}
+<main class="mx-auto max-w-5xl px-5 py-10">
+    <nav class="font-code text-sm text-white/70">
+        <a href="{{ url_for('teacher_dashboard') }}" class="underline">Class dashboard</a> / {{ stu.full_name }}
+    </nav>
+
+    <header class="mt-2 animate-fade-up">
+        <h1 class="text-4xl text-soft-shadow md:text-5xl">{{ stu.full_name }}</h1>
+        <p class="mt-1 font-code text-sm text-white/80">{{ stu.student_id }}{% if stu.email %} · {{ stu.email }}{% endif %} · registered {{ stu.created_at.strftime('%b %d, %Y') }}</p>
+    </header>
+
+    <!-- stats -->
+    <section class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-5">
+        <div class="card"><p class="font-code text-xs text-white/70">Class rank</p>
+            <p class="mt-1 text-4xl font-bold">{{ '#' ~ stu.rank if stu.rank else '-' }}</p>
+            <p class="font-code text-[11px] text-white/60">{{ 'of ' ~ summary.ranked ~ ' ranked' if stu.rank else 'not started yet' }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Overall score</p>
+            <p class="mt-1 text-4xl font-bold">{{ stu.percent }}%</p>
+            <p class="font-code text-[11px] text-white/60">{{ stu.points }} / {{ max_points }} points</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Parts completed</p>
+            <p class="mt-1 text-4xl font-bold">{{ stu.completed }} / {{ sections|length }}</p>
+            <p class="font-code text-[11px] text-white/60">Quiz points {{ stu.lesson_pts }} / {{ sections|length * 5 }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Best exam score</p>
+            <p class="mt-1 text-4xl font-bold">{{ stu.exam_best if stu.exam_best is not none else '-' }}{% if stu.exam_best is not none %}<span class="text-xl text-white/70"> / 20</span>{% endif %}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Exam attempts</p>
+            <p class="mt-1 text-4xl font-bold">{{ stu.exam_n }}</p>
+            <p class="font-code text-[11px] text-white/60">{{ 'average ' ~ stu.exam_avg if stu.exam_avg is not none else 'none yet' }}</p></div>
+    </section>
+
+    <!-- charts -->
+    <section class="mt-6 grid gap-4 md:grid-cols-2">
+        <div class="card">
+            <h2 class="mb-2 text-xl font-bold">Best quiz score per part (out of 5)</h2>
+            <div class="relative h-56"><canvas id="c-sections"></canvas></div>
+        </div>
+        <div class="card">
+            <h2 class="mb-2 text-xl font-bold">Final exam scores (out of 20)</h2>
+            {% if chart.exam_scores %}
+            <div class="relative h-56"><canvas id="c-exam"></canvas></div>
+            {% else %}
+            <p class="py-16 text-center text-lg text-white/80">No exam attempts yet.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- progress per part -->
+    <section class="card mt-6">
+        <h2 class="mb-3 text-2xl font-bold">Progress by part</h2>
+        <div class="overflow-x-auto rounded-xl bg-black/20">
+            <table class="w-full border-collapse text-lg">
+                <thead>
+                    <tr class="bg-black/30 text-left font-code text-xs uppercase tracking-wide">
+                        <th class="px-4 py-3">Part</th><th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3">Best</th><th class="px-4 py-3">Last</th>
+                        <th class="px-4 py-3">Attempts</th><th class="px-4 py-3">Last activity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for sec in sections %}
+                {% set p = by_sid.get(sec.id) %}
+                <tr class="border-t border-white/15">
+                    <td class="px-4 py-3">Part {{ sec.id }}: {{ sec.title }}</td>
+                    <td class="px-4 py-3 font-code text-xs">
+                        {% if p and p.completed %}<span class="rounded-full bg-accent px-3 py-0.5">Completed</span>
+                        {% elif p %}<span class="rounded-full bg-amber-500/40 px-3 py-0.5">In progress</span>
+                        {% else %}<span class="rounded-full bg-white/10 px-3 py-0.5">Not started</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3 font-code text-sm">{{ p.best_score ~ '/5' if p else '-' }}</td>
+                    <td class="px-4 py-3 font-code text-sm">{{ p.last_score ~ '/5' if p else '-' }}</td>
+                    <td class="px-4 py-3 font-code text-sm">{{ p.attempts if p else 0 }}</td>
+                    <td class="px-4 py-3 font-code text-sm">{{ p.updated_at.strftime('%b %d, %Y') if p else '-' }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- exam history -->
+    <section class="card mt-6">
+        <h2 class="mb-3 text-2xl font-bold">Exam history</h2>
+        {% if history %}
+        <ul class="space-y-1 font-code text-sm">
+            {% for a in history %}
+            <li class="flex justify-between gap-3"><span>{{ a.when }}</span><span>{{ a.score }}/{{ a.total }} · {{ a.time }}</span></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-lg text-white/80">This student has not completed an exam attempt.</p>
+        {% endif %}
+    </section>
+
+    <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-ghost mt-6">&larr; Back to class</a>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    const D = {{ chart|tojson }};
+    Chart.defaults.color = '#e5e7eb';
+    Chart.defaults.font.family = '"Alegreya Sans", sans-serif';
+    Chart.defaults.font.size = 14;
+    Chart.defaults.borderColor = 'rgba(255,255,255,.15)';
+    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+
+    new Chart(document.getElementById('c-sections'), {
+        type: 'bar',
+        data: { labels: D.section_labels,
+                datasets: [{ data: D.section_best, backgroundColor: '#3fb89b', borderRadius: 8 }] },
+        options: { ...base, scales: { y: { min: 0, max: 5, ticks: { stepSize: 1 } } } },
+    });
+    const exam = document.getElementById('c-exam');
+    if (exam) new Chart(exam, {
+        type: 'line',
+        data: { labels: D.exam_labels,
+                datasets: [{ data: D.exam_scores, borderColor: '#3fb89b', backgroundColor: 'rgba(63,184,155,.25)',
+                             fill: true, tension: .3, pointRadius: 5 }] },
+        options: { ...base, scales: { y: { min: 0, max: 20 } } },
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Lessons{% endblock %}
+
+{% block content %}
+<main class="mx-auto max-w-5xl px-5 py-10">
+    <header class="animate-fade-up">
+        <h1 class="text-4xl text-soft-shadow md:text-5xl">Lessons</h1>
+        <p class="mt-2 max-w-2xl text-xl text-soft-shadow">Four short parts on shift registers. Read each one in small steps, then finish with a 5-question quiz.</p>
+    </header>
+
+    {% if is_guest %}
+    <div class="mt-6 rounded-2xl bg-black/35 p-4 text-lg">
+        You are a guest. Parts {{ guest_sections|join(' and ') }} are open, and your scores are saved in this browser only.
+        <a href="{{ url_for('register') }}" class="text-accent underline">Register</a> to unlock every part, the final exam and the dashboard.
+        <button id="clear-local" type="button" class="ml-2 text-sm text-white/60 underline">Clear local progress</button>
+    </div>
+    {% endif %}
+
+    <div class="mt-6 rounded-2xl bg-black/30 p-4">
+        <div class="mb-2 flex justify-between font-code text-sm">
+            <span>Your progress</span><span id="overall-label"></span>
+        </div>
+        <div class="h-3 rounded-full bg-white/15">
+            <div id="overall-bar" class="h-3 rounded-full bg-accent transition-[width] duration-700" style="width:0%"></div>
+        </div>
+    </div>
+
+    <div class="mt-8 grid gap-5 md:grid-cols-2">
+        {% for s in sections %}
+        {% set locked = s.id not in available %}
+        <article class="card flex animate-fade-up flex-col {{ 'opacity-60' if locked }}" style="animation-delay: {{ loop.index0 * 120 }}ms">
+            <div class="flex items-start justify-between gap-3">
+                <p class="font-code text-sm text-white/70">Part {{ s.id }}</p>
+                <span data-badge="{{ s.id }}" class="rounded-full bg-white/10 px-3 py-0.5 font-code text-xs">{{ 'Locked' if locked else 'Not started' }}</span>
+            </div>
+            <h2 class="mt-1 text-2xl font-bold leading-tight">{{ s.title }}</h2>
+            <p class="mt-2 flex-1 text-lg leading-snug text-white/85">{{ s.summary }}</p>
+            <p class="mt-3 font-code text-xs text-white/70">{{ s.bites|length }} short steps and a {{ s.quiz|length }}-question quiz</p>
+            {% if locked %}
+            <a href="{{ url_for('register') }}" class="btn btn-ghost mt-4">Register to unlock</a>
+            {% else %}
+            <a href="{{ url_for('lesson', sid=s.id) }}" class="btn btn-accent mt-4">Open part {{ s.id }}</a>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const IS_GUEST = {{ 'true' if is_guest else 'false' }};
+    const SERVER = {{ progress|tojson }};
+    const AVAILABLE = {{ available|tojson }};
+
+    function render() {
+        const data = IS_GUEST ? CAI.load().sections : SERVER;
+        let done = 0;
+        document.querySelectorAll('[data-badge]').forEach(el => {
+            const id = el.dataset.badge, p = data[id];
+            if (!AVAILABLE.includes(Number(id))) return;
+            if (p && p.completed) {
+                done++;
+                el.textContent = `Completed · best ${p.best}/5`;
+                el.className = 'rounded-full bg-accent px-3 py-0.5 font-code text-xs';
+            } else if (p && p.attempts) {
+                el.textContent = `In progress · best ${p.best}/5`;
+            }
+        });
+        const total = AVAILABLE.length;
+        document.getElementById('overall-label').textContent = `${done} of ${total} parts completed`;
+        document.getElementById('overall-bar').style.width = (total ? done / total * 100 : 0) + '%';
+    }
+    render();
+
+    const clear = document.getElementById('clear-local');
+    if (clear) clear.addEventListener('click', () => { CAI.clear(); location.reload(); });
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Welcome{% endblock %}
+
+{% block content %}
+<main class="flex min-h-screen flex-col items-center px-6 pb-16 pt-[14vh]">
+    <h1 class="animate-fade-up text-center text-4xl leading-tight text-soft-shadow md:text-5xl">
+        Week 16<br>
+        Parallel-In, Parallel-Out<br>
+        Parallel-In, Serial-Out
+    </h1>
+
+    <p class="mt-8 max-w-xl animate-fade-up text-center text-lg leading-snug text-soft-shadow [animation-delay:300ms] md:text-xl">
+        Step into the foundational world of computer hardware, where single pulses of
+        electricity transform into meaningful binary information. Whether you are
+        discovering how computers store values or taking your very first steps into
+        sequential circuit design, your learning journey starts here. Log in to explore
+        interactive lessons, build core logic concepts step-by-step, and master the
+        basics of digital systems.
+    </p>
+
+    <a href="{{ url_for('login') }}"
+       class="group/cta mt-10 inline-flex animate-fade-up items-center gap-2 rounded-xl bg-accent px-8 py-3
+              font-code text-base shadow-lg shadow-black/40 transition hover:brightness-110 active:scale-95
+              [animation-delay:600ms]">
+        Get Started
+        <span class="transition-transform duration-300 group-hover/cta:translate-x-1.5">&rarr;</span>
+    </a>
+</main>
+{% endblock %}

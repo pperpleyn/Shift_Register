@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Tell Tailwind to scan your Flask templates for classes */
+@source "../../templates";
+
+@theme {
+  --font-heading: "Alegreya Sans", sans-serif;
+  --font-code: "Fira Mono", monospace;
+  --color-panel: #006b4f;
+  --color-accent: #3fb89b;
+  --color-field: #d9d9d9;
+
+  --animate-fade-up: fade-up 0.9s ease-out both;
+  --animate-slide-in-left: slide-in-left 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-drift: drift 30s ease-in-out infinite alternate;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(1.25rem); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(0); }
+  }
+  @keyframes drift {
+    from { transform: scale(1); }
+    to   { transform: scale(1.08); }
+  }
+}
+
+@utility text-soft-shadow {
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.65);
+}
+
+@layer components {
+  /* ---------- forms ---------- */
+  .custom-label {
+    @apply flex items-center gap-3 text-2xl font-heading text-white;
+  }
+  .custom-label > span {
+    @apply w-28 shrink-0;
+  }
+  .custom-input {
+    @apply h-11 flex-1 min-w-0 rounded-xl bg-field px-4 font-code text-sm text-neutral-800
+           placeholder:text-neutral-500 outline-none focus:ring-2 focus:ring-accent;
+  }
+  .field-label {
+    @apply flex flex-col gap-1 text-xl text-white;
+  }
+  .field-label .custom-input {
+    @apply w-full flex-none;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-2.5
+           font-code text-sm shadow-md transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-accent { @apply bg-accent text-white hover:brightness-110; }
+  .btn-ghost  { @apply bg-white/10 text-white hover:bg-white/20; }
+  .btn-danger { @apply bg-red-700 text-white hover:brightness-110; }
+
+  /* ---------- panels ---------- */
+  .card {
+    @apply rounded-3xl bg-panel/90 p-6 shadow-xl shadow-black/30;
+  }
+  .modal {
+    @apply m-auto w-[min(92vw,28rem)] rounded-3xl bg-panel p-6 text-white shadow-2xl;
+  }
+  .modal::backdrop {
+    background: rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(4px);
+  }
+
+  /* ---------- quiz options ---------- */
+  .opt {
+    @apply flex cursor-pointer items-center gap-3 rounded-xl border border-white/20 bg-black/20 px-4 py-3
+           text-lg transition hover:bg-white/10 has-checked:border-accent has-checked:bg-accent/25;
+  }
+  .opt.correct { @apply border-emerald-300 bg-emerald-500/30; }
+  .opt.wrong   { @apply border-red-300 bg-red-500/30; }
+
+  /* ---------- lesson text (HTML comes from content.py) ---------- */
+  .lesson { @apply space-y-4 text-xl leading-relaxed; }
+  .lesson ul { @apply list-disc space-y-1 pl-6; }
+  .lesson table { @apply w-full border-collapse text-base; }
+  .lesson th { @apply bg-black/30 px-3 py-2 text-left font-bold; }
+  .lesson td { @apply border-t border-white/15 px-3 py-2 align-top; }
+  .lesson code { @apply font-code text-accent; }
+  .lesson .callout { @apply rounded-2xl border-l-4 border-accent bg-black/25 p-4; }
+  .lesson .table-wrap { @apply overflow-x-auto rounded-xl bg-black/20; }
+  .lesson > table { @apply overflow-hidden rounded-xl bg-black/20; }
+}

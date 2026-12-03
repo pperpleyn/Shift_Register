@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}Part {{ section.id }}{% endblock %}
+
+{% block content %}
+<main class="mx-auto max-w-3xl px-5 py-8">
+    <nav class="font-code text-sm text-white/70">
+        <a href="{{ url_for('lessons') }}" class="underline">Lessons</a> / Part {{ section.id }}
+    </nav>
+    <h1 class="mt-2 text-3xl leading-tight text-soft-shadow md:text-4xl">Part {{ section.id }}: {{ section.title }}</h1>
+
+    <div class="mt-5 flex items-center gap-3 font-code text-sm">
+        <span id="step-label" class="shrink-0"></span>
+        <div class="h-2 flex-1 rounded-full bg-white/15">
+            <div id="step-bar" class="h-2 rounded-full bg-accent transition-[width] duration-500" style="width:0%"></div>
+        </div>
+    </div>
+
+    <section id="stage" class="card mt-6 md:p-8">
+        {% for b in section.bites %}
+        <article data-step class="hidden">
+            <h2 class="mb-4 text-2xl font-bold">{{ b.title }}</h2>
+            <div class="lesson">{{ b.body|safe }}</div>
+        </article>
+        {% endfor %}
+
+        <article data-step data-quiz class="hidden">
+            <h2 class="text-2xl font-bold">Section quiz</h2>
+            <p class="mt-1 text-lg text-white/85">Answer all {{ questions|length }} questions. You need {{ pass_mark }} correct to complete this part.</p>
+
+            <form id="quiz-form" class="mt-5 space-y-7" novalidate>
+                {% for q in questions %}
+                <fieldset data-qid="{{ q.id }}">
+                    <legend class="text-xl leading-snug">{{ loop.index }}. {{ q.q }}</legend>
+                    <div class="mt-3 grid gap-2">
+                        {% for o in q.options %}
+                        <label class="opt">
+                            <input type="radio" name="{{ q.id }}" value="{{ o.token }}" class="accent-teal-300">
+                            <span>{{ o.text }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="why mt-2 hidden rounded-lg bg-black/30 p-3 text-base"></p>
+                </fieldset>
+                {% endfor %}
+                <p id="quiz-msg" class="hidden text-lg text-red-200"></p>
+                <button id="submit-quiz" type="submit" class="btn btn-accent">Submit answers</button>
+            </form>
+
+            <div id="quiz-result" class="mt-6 hidden rounded-2xl bg-black/30 p-5">
+                <p id="result-title" class="text-2xl font-bold"></p>
+                <p id="result-text" class="mt-1 text-lg"></p>
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <button id="retry" type="button" class="btn btn-ghost">Try again</button>
+                    {% if next_url %}
+                    <a href="{{ next_url }}" class="btn btn-accent">Next part &rarr;</a>
+                    {% else %}
+                    <a href="{{ url_for('lessons') }}" class="btn btn-accent">Back to lessons</a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <div class="mt-5 flex justify-between">
+        <button id="prev" type="button" class="btn btn-ghost">&larr; Previous</button>
+        <button id="next" type="button" class="btn btn-accent">Next &rarr;</button>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const SECTION = {{ section.id }};
+    const PASS = {{ pass_mark }};
+    const IS_GUEST = {{ 'true' if is_guest else 'false' }};
+
+    const steps = [...document.querySelectorAll('[data-step]')];
+    const prev = document.getElementById('prev'), next = document.getElementById('next');
+    const scroller = document.getElementById('content-scroll');
+    let cur = 0;
+
+    function show(i) {
+        cur = i;
+        steps.forEach((s, k) => s.classList.toggle('hidden', k !== i));
+        const s = steps[i];
+        s.classList.remove('animate-fade-up'); void s.offsetWidth; s.classList.add('animate-fade-up');
+
+        const last = i === steps.length - 1;
+        document.getElementById('step-label').textContent = last ? 'Quiz' : `Step ${i + 1} of ${steps.length - 1}`;
+        document.getElementById('step-bar').style.width = ((i + 1) / steps.length * 100) + '%';
+        prev.classList.toggle('invisible', i === 0);
+        next.classList.toggle('hidden', last);
+        next.innerHTML = i === steps.length - 2 ? 'Take the quiz &rarr;' : 'Next &rarr;';
+        scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    prev.addEventListener('click', () => show(cur - 1));
+    next.addEventListener('click', () => show(cur + 1));
+    document.addEventListener('keydown', e => {
+        if (e.target.closest('input')) return;
+        if (e.key === 'ArrowRight' && cur < steps.length - 1) show(cur + 1);
+        if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+    });
+    show(0);
+
+    // ---------------- quiz ----------------
+    const form = document.getElementById('quiz-form');
+    const msg = document.getElementById('quiz-msg');
+
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const answers = {};
+        for (const fs of form.querySelectorAll('fieldset')) {
+            const picked = fs.querySelector('input:checked');
+            if (!picked) {
+                msg.textContent = 'Answer every question before submitting.';
+                msg.classList.remove('hidden');
+                fs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            answers[fs.dataset.qid] = picked.value;
+        }
+        msg.classList.add('hidden');
+        const btn = document.getElementById('submit-quiz');
+        btn.disabled = true;
+
+        try {
+            const data = await CAI.post(`/api/quiz/${SECTION}`, { answers });
+            data.results.forEach(r => {
+                const fs = form.querySelector(`fieldset[data-qid="${r.id}"]`);
+                fs.querySelectorAll('label.opt').forEach(l => {
+                    const input = l.querySelector('input');
+                    input.disabled = true;
+                    if (input.value === r.correct_token) l.classList.add('correct');
+                    else if (input.checked) l.classList.add('wrong');
+                });
+                const why = fs.querySelector('.why');
+                why.textContent = (r.correct ? 'Correct. ' : 'Not quite. ') + r.why;
+                why.classList.remove('hidden');
+            });
+            if (IS_GUEST) CAI.record(SECTION, data.score, data.total, PASS);
+
+            document.getElementById('result-title').textContent = `You scored ${data.score} / ${data.total}`;
+            document.getElementById('result-text').textContent = data.passed
+                ? 'Part complete. Nice work!'
+                : `You need ${PASS} correct to complete this part. Review the steps and try again.`;
+            const box = document.getElementById('quiz-result');
+            box.classList.remove('hidden');
+            btn.classList.add('hidden');
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (err) {
+            msg.textContent = err.message;
+            msg.classList.remove('hidden');
+            btn.disabled = false;
+        }
+    });
+
+    // Reloading gives a freshly shuffled set of options
+    document.getElementById('retry').addEventListener('click', () => {
+        sessionStorage.setItem('cai_quiz_retry', SECTION);
+        location.reload();
+    });
+    if (sessionStorage.getItem('cai_quiz_retry') == SECTION) {
+        sessionStorage.removeItem('cai_quiz_retry');
+        show(steps.length - 1);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% set exam_mode = true %}
+{% block title %}Session dropped{% endblock %}
+
+{% block content %}
+<main class="flex min-h-screen items-center justify-center px-6">
+    <section class="card max-w-lg space-y-4 text-center">
+        <h1 class="text-3xl font-bold">Exam session dropped</h1>
+        <p class="text-xl">This attempt can no longer be continued. It ends when you refresh, switch tabs or windows, or leave the page.</p>
+        <a href="{{ url_for('exam_intro') }}" class="btn btn-accent">Back to the exam page</a>
+    </section>
+</main>
+{% endblock %}

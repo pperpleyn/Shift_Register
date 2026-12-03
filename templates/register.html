@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<main class="flex min-h-screen items-center justify-center px-6 py-10">
+    <section class="w-full max-w-lg animate-fade-up rounded-3xl bg-panel px-8 py-8 shadow-xl shadow-black/40">
+        <h1 class="text-3xl font-bold">Create your account</h1>
+        <p class="mb-5 mt-1 font-code text-xs text-white/70">Your ID number is your username.</p>
+
+        <form id="reg-form" action="{{ url_for('register') }}" method="post" class="grid gap-4 md:grid-cols-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label class="field-label">First name
+                <input class="custom-input" name="first_name" value="{{ form.first_name }}" maxlength="60" required autocomplete="given-name">
+            </label>
+            <label class="field-label">Last name
+                <input class="custom-input" name="last_name" value="{{ form.last_name }}" maxlength="60" required autocomplete="family-name">
+            </label>
+
+            <label class="field-label md:col-span-2">ID number
+                <input class="custom-input uppercase" id="student_id" name="student_id" value="{{ form.student_id }}"
+                       placeholder="TUPC-00-0000" maxlength="12" pattern="TUPC-\d{2}-\d{4}"
+                       title="Format: TUPC-00-0000" required autocomplete="username">
+            </label>
+
+            <label class="field-label md:col-span-2">Email (optional, used for recovery)
+                <input class="custom-input" type="email" name="email" value="{{ form.email }}" maxlength="120" autocomplete="email">
+            </label>
+
+            <label class="field-label">Password
+                <input class="custom-input" type="password" id="password" name="password" minlength="8" required autocomplete="new-password">
+            </label>
+            <label class="field-label">Confirm password
+                <input class="custom-input" type="password" id="confirm" name="confirm_password" minlength="8" required autocomplete="new-password">
+            </label>
+
+            {% if teacher_signup %}
+            <label class="field-label md:col-span-2">Teacher code <span class="font-code text-xs text-white/60">(teachers only; leave blank if you are a student)</span>
+                <input class="custom-input" type="password" name="teacher_code" autocomplete="off">
+            </label>
+            {% endif %}
+
+            <div class="mt-2 flex flex-col items-center gap-3 md:col-span-2">
+                <button type="submit" class="btn btn-accent">Create account</button>
+                <p class="font-code text-xs">Already registered?
+                    <a href="{{ url_for('login') }}" class="text-accent underline">Log in</a></p>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const id = document.getElementById('student_id');
+    id.addEventListener('input', () => { id.value = id.value.toUpperCase(); });
+
+    const pw = document.getElementById('password'), confirm = document.getElementById('confirm');
+    const check = () => confirm.setCustomValidity(pw.value === confirm.value ? '' : 'Passwords do not match.');
+    pw.addEventListener('input', check);
+    confirm.addEventListener('input', check);
+</script>
+{% endblock %}

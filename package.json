@@ -1,0 +1,12 @@
+{
+  "name": "computer-assisted-instruction",
+  "private": true,
+  "scripts": {
+    "dev:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch",
+    "build:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --minify"
+  },
+  "dependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

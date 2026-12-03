@@ -1,0 +1,84 @@
+{% macro icon(path) -%}
+<svg viewBox="0 0 24 24" class="size-7 shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="{{ path }}"/></svg>
+{%- endmacro %}
+
+{% set ep = request.endpoint %}
+{% set links = [
+    ('landing',    'Home',      'M12 3 2 12h3v9h5v-6h4v6h5v-9h3L12 3Z', true),
+    ('lessons',    'Lessons',   'M4 4.5C6.5 3.5 9.5 3.5 12 5c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5V4.5Z', true),
+    ('exam_intro', 'Exam',      'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 14.4-4-4 1.4-1.4 2.6 2.6 6.6-6.6L18 8.4l-8 8Z', user and not is_teacher),
+    ('dashboard',  'Dashboard', 'M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z', user and not is_teacher),
+    ('teacher_dashboard', 'Class', 'M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13Zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 1.9 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5Z', is_teacher),
+    ('credits',    'Credits',   'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1.2 15h-2.4v-6h2.4v6Zm0-8h-2.4V6.8h2.4V9Z', true)
+] %}
+
+{% if user %}
+    {% set top_url = url_for('teacher_dashboard' if is_teacher else 'dashboard') %}{% set top_label = user.first_name %}
+{% elif is_guest %}
+    {% set top_url = url_for('login') %}{% set top_label = 'Guest' %}
+{% else %}
+    {% set top_url = url_for('login') %}{% set top_label = 'Login' %}
+{% endif %}
+
+<aside id="sidebar"
+       class="absolute left-0 top-0 z-30 h-[96%] w-14 animate-slide-in-left overflow-hidden
+              rounded-br-3xl bg-panel shadow-xl shadow-black/40
+              transition-[width] duration-500 ease-in-out
+              group-data-[menu=open]:w-44">
+
+    <div class="relative flex h-full w-44 flex-col whitespace-nowrap py-4">
+
+        <button id="menu-close" type="button" aria-label="Close menu"
+                class="pointer-events-none absolute right-2 top-2 rounded p-1 opacity-0
+                       transition-opacity duration-300 hover:bg-white/10
+                       group-data-[menu=open]:pointer-events-auto
+                       group-data-[menu=open]:opacity-100 group-data-[menu=open]:delay-300">
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor"
+                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg>
+        </button>
+
+        <a href="{{ top_url }}" class="flex items-center gap-3 px-3.5 py-1.5 transition-colors hover:bg-white/10">
+            {{ icon('M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5Z') }}
+            <span class="flex-1 -translate-x-2 truncate text-center text-xl opacity-0 transition duration-300
+                         group-data-[menu=open]:translate-x-0 group-data-[menu=open]:opacity-100
+                         group-data-[menu=open]:delay-200">{{ top_label }}</span>
+        </a>
+
+        <div class="my-3 ml-3 h-px w-8 bg-black/70 transition-[width] duration-500 group-data-[menu=open]:w-32"></div>
+
+        <div class="grid">
+            <button id="menu-open" type="button" aria-label="Open menu" aria-expanded="false"
+                    class="col-start-1 row-start-1 flex items-start self-start px-3.5 py-1
+                           transition duration-300 hover:scale-110
+                           group-data-[menu=open]:pointer-events-none group-data-[menu=open]:opacity-0">
+                <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+
+            <nav class="invisible col-start-1 row-start-1 flex flex-col gap-1 transition-[visibility] duration-300
+                        group-data-[menu=open]:visible">
+                {% for endpoint, label, path, visible in links if visible %}
+                {% set active = ep == endpoint or (endpoint == 'lessons' and ep == 'lesson') or (endpoint == 'exam_intro' and ep == 'exam_take') or (endpoint == 'teacher_dashboard' and ep == 'teacher_student') %}
+                <a href="{{ url_for(endpoint) }}"
+                   style="transition-delay: {{ 150 + loop.index0 * 80 }}ms"
+                   class="flex -translate-x-4 items-center gap-3 px-3.5 py-1 opacity-0 transition duration-300
+                          hover:bg-white/10 group-data-[menu=open]:translate-x-0 group-data-[menu=open]:opacity-100
+                          {{ 'bg-white/15' if active }}">
+                    {{ icon(path) }}
+                    <span class="flex-1 text-center text-xl">{{ label }}</span>
+                </a>
+                {% endfor %}
+            </nav>
+        </div>
+
+        {% if user or is_guest %}
+        <form action="{{ url_for('logout') }}" method="post" class="mt-auto">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="flex w-full cursor-pointer items-center gap-3 px-3.5 py-1.5 transition-colors hover:bg-white/10">
+                {{ icon('M10 3H4v18h6v-2H6V5h4V3Zm6 4-1.4 1.4L17.2 11H9v2h8.2l-2.6 2.6L16 17l5-5-5-5Z') }}
+                <span class="flex-1 text-center text-xl opacity-0 transition duration-300 group-data-[menu=open]:opacity-100 group-data-[menu=open]:delay-300">{{ 'Log out' if user else 'Exit guest' }}</span>
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</aside>

@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${CAI_DB_ROOT_PASSWORD:?Set CAI_DB_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: cai_shift_registers
+      MARIADB_USER: cai
+      MARIADB_PASSWORD: ${CAI_DB_PASSWORD:?Set CAI_DB_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql          # keeps your data between restarts
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    image: cai-web:1.0
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy      # wait until MariaDB is ready
+    environment:
+      CAI_SECRET_KEY: ${CAI_SECRET_KEY:?Set CAI_SECRET_KEY in .env}
+      CAI_DB_HOST: db                   # the service name above
+      CAI_DB_PORT: "3306"
+      CAI_DB_USER: cai
+      CAI_DB_PASSWORD: ${CAI_DB_PASSWORD}
+      CAI_DB_NAME: cai_shift_registers
+      CAI_TEACHER_CODE: ${CAI_TEACHER_CODE:-}    # empty = teacher sign-up is off
+    ports:
+      - "5000:8000"                     # http://localhost:5000
+
+volumes:
+  db_data:

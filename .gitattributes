@@ -1,0 +1,7 @@
+# Keep LF in files that run on Linux (Docker), even when edited on Windows
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.png binary
+*.jpg binary

@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Class dashboard{% endblock %}
+
+{% block content %}
+<main class="mx-auto max-w-6xl px-5 py-10">
+
+    <header class="flex animate-fade-up flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="text-4xl text-soft-shadow md:text-5xl">Class dashboard</h1>
+            <p class="mt-1 font-code text-sm text-white/80">Signed in as {{ user.first_name }} {{ user.last_name }} · teacher</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-ghost" data-open="dlg-password">Change password</button>
+            <form action="{{ url_for('logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-accent">Log out</button>
+            </form>
+        </div>
+    </header>
+
+    <!-- enrollment numbers -->
+    <section class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+        <div class="card col-span-2 md:col-span-1">
+            <p class="font-code text-xs text-white/70">Class size</p>
+            <form action="{{ url_for('class_size_update') }}" method="post" class="mt-2 flex items-center gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="number" name="class_size" min="0" max="1000" value="{{ summary.class_size }}"
+                       class="custom-input w-20 flex-none text-center" aria-label="Class size" required>
+                <button type="submit" class="btn btn-ghost px-3 py-2">Save</button>
+            </form>
+            <p class="mt-2 font-code text-[11px] leading-snug text-white/60">Total students enrolled in the course. Set it to your class list.</p>
+        </div>
+        <div class="card"><p class="font-code text-xs text-white/70">Registered</p><p class="mt-1 text-4xl font-bold">{{ summary.registered }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Not registered yet</p><p class="mt-1 text-4xl font-bold">{{ summary.not_registered }}</p>
+            {% if summary.over_capacity %}<p class="mt-1 font-code text-[11px] text-amber-200">More accounts than the class size. Raise the number.</p>{% endif %}</div>
+        <div class="card"><p class="font-code text-xs text-white/70">Registered, not started</p><p class="mt-1 text-4xl font-bold">{{ summary.not_started }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">In progress</p><p class="mt-1 text-4xl font-bold">{{ summary.in_progress }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Completed all parts</p><p class="mt-1 text-4xl font-bold">{{ summary.completed_all }}</p></div>
+    </section>
+
+    <!-- class stats -->
+    <section class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="card"><p class="font-code text-xs text-white/70">Average overall score</p>
+            <p class="mt-1 text-4xl font-bold">{{ summary.avg_percent ~ '%' if summary.avg_percent is not none else '-' }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Students who took the final exam</p>
+            <p class="mt-1 text-4xl font-bold">{{ summary.exam_takers }}</p></div>
+        <div class="card"><p class="font-code text-xs text-white/70">Average best exam score</p>
+            <p class="mt-1 text-4xl font-bold">{{ summary.exam_avg if summary.exam_avg is not none else '-' }}{% if summary.exam_avg is not none %}<span class="text-xl text-white/70"> / 20</span>{% endif %}</p></div>
+    </section>
+
+    <!-- charts -->
+    <section class="mt-6 grid gap-4 md:grid-cols-5">
+        <div class="card md:col-span-2">
+            <h2 class="mb-2 text-xl font-bold">Class status</h2>
+            <div class="relative h-60"><canvas id="c-status"></canvas></div>
+        </div>
+        <div class="card md:col-span-3">
+            <h2 class="mb-2 text-xl font-bold">Average best quiz score per part (out of 5)</h2>
+            <div class="relative h-60"><canvas id="c-sections"></canvas></div>
+        </div>
+    </section>
+
+    <!-- student table -->
+    <section class="card mt-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-2xl font-bold">Students</h2>
+                <p class="font-code text-xs text-white/70">Overall score = best quiz scores (max {{ max_points - 20 }}) + best exam score (max 20), out of {{ max_points }}. Students who have not started are unranked.</p>
+            </div>
+            <input id="search" type="search" placeholder="Search name or ID" class="custom-input w-56 flex-none" aria-label="Search students">
+        </div>
+
+        {% if students %}
+        <div class="overflow-x-auto rounded-xl bg-black/20">
+            <table class="w-full border-collapse text-lg" id="student-table">
+                <thead>
+                    <tr class="bg-black/30 text-left font-code text-xs uppercase tracking-wide">
+                        <th class="px-4 py-3">Rank</th>
+                        <th class="px-4 py-3">ID</th>
+                        <th class="px-4 py-3">Name</th>
+                        <th class="px-4 py-3">Progress</th>
+                        <th class="px-4 py-3">Exam best</th>
+                        <th class="px-4 py-3">Overall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in students %}
+                    <tr class="border-t border-white/15 transition hover:bg-white/5" data-search="{{ (r.full_name ~ ' ' ~ r.student_id)|lower }}">
+                        <td class="px-4 py-3 font-code">{{ '#' ~ r.rank if r.rank else '-' }}</td>
+                        <td class="px-4 py-3 font-code text-sm">{{ r.student_id }}</td>
+                        <td class="px-4 py-3"><a href="{{ url_for('teacher_student', uid=r.id) }}" class="underline decoration-white/30 hover:decoration-white">{{ r.name }}</a></td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <div class="h-2 w-28 rounded-full bg-white/15"><div class="h-2 rounded-full bg-accent" style="width: {{ r.progress_pct }}%"></div></div>
+                                <span class="font-code text-xs">{{ r.completed }}/4 parts</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 font-code text-sm">{{ r.exam_best if r.exam_best is not none else '-' }}{% if r.exam_best is not none %} / 20{% endif %}</td>
+                        <td class="px-4 py-3 font-code text-sm">{{ r.percent }}%</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p id="no-match" class="mt-4 hidden text-lg text-white/80">No student matches your search.</p>
+        {% else %}
+        <p class="py-6 text-center text-lg text-white/80">No students have registered yet.</p>
+        {% endif %}
+    </section>
+</main>
+
+<dialog id="dlg-password" class="modal">
+    <form action="{{ url_for('password_update') }}" method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="text-2xl font-bold">Change password</h2>
+        <label class="field-label">Current password<input class="custom-input" type="password" name="current_password" required autocomplete="current-password"></label>
+        <label class="field-label">New password<input class="custom-input" type="password" name="new_password" minlength="8" required autocomplete="new-password"></label>
+        <label class="field-label">Confirm new password<input class="custom-input" type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+            <button type="submit" class="btn btn-accent">Update password</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    document.querySelectorAll('[data-open]').forEach(b =>
+        b.addEventListener('click', () => document.getElementById(b.dataset.open).showModal()));
+    document.querySelectorAll('[data-close]').forEach(b =>
+        b.addEventListener('click', () => b.closest('dialog').close()));
+
+    // live search
+    const search = document.getElementById('search');
+    if (search) search.addEventListener('input', () => {
+        const term = search.value.trim().toLowerCase();
+        let shown = 0;
+        document.querySelectorAll('#student-table tbody tr').forEach(tr => {
+            const hit = tr.dataset.search.includes(term);
+            tr.classList.toggle('hidden', !hit);
+            if (hit) shown++;
+        });
+        document.getElementById('no-match').classList.toggle('hidden', shown > 0);
+    });
+
+    const D = {{ chart|tojson }};
+    Chart.defaults.color = '#e5e7eb';
+    Chart.defaults.font.family = '"Alegreya Sans", sans-serif';
+    Chart.defaults.font.size = 14;
+    Chart.defaults.borderColor = 'rgba(255,255,255,.15)';
+    const base = { responsive: true, maintainAspectRatio: false };
+
+    new Chart(document.getElementById('c-status'), {
+        type: 'doughnut',
+        data: { labels: D.status_labels,
+                datasets: [{ data: D.status_data, borderWidth: 0,
+                             backgroundColor: ['rgba(255,255,255,.25)', '#f5b83d', '#3fb89b', '#7dd3fc'] }] },
+        options: { ...base, cutout: '60%', plugins: { legend: { position: 'bottom' } } },
+    });
+    new Chart(document.getElementById('c-sections'), {
+        type: 'bar',
+        data: { labels: D.section_labels,
+                datasets: [{ label: 'Average best score', data: D.section_avg, backgroundColor: '#3fb89b', borderRadius: 8 }] },
+        options: { ...base, plugins: { legend: { display: false } },
+                   scales: { y: { min: 0, max: 5, ticks: { stepSize: 1 } } } },
+    });
+</script>
+{% endblock %}

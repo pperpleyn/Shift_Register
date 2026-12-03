@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<main class="flex min-h-screen flex-col items-center justify-center gap-12 px-6 py-10 md:flex-row md:justify-between md:px-[8%]">
+
+    <section class="w-full max-w-md animate-fade-up rounded-3xl bg-panel px-8 pb-8 pt-10 shadow-xl shadow-black/40">
+        <h1 class="mb-5 text-3xl font-bold">Sequential Logic Circuit</h1>
+
+        <form action="{{ url_for('login') }}" method="post" class="flex flex-col gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="identifier" class="custom-label">
+                <span>Log-in:</span>
+                <input type="text" id="identifier" name="identifier" class="custom-input"
+                       placeholder="TUPC-00-0000 or Email" required autocomplete="username">
+            </label>
+            <label for="password" class="custom-label">
+                <span>Password:</span>
+                <input type="password" id="password" name="password" class="custom-input"
+                       placeholder="Password" required autocomplete="current-password">
+            </label>
+
+            <p class="mt-3 text-center font-code text-xs">
+                No account?
+                <a href="{{ url_for('register') }}" class="text-accent underline">Register here!</a>
+            </p>
+            <button type="submit" class="btn btn-accent mx-auto">Confirm</button>
+        </form>
+
+        <div class="my-6 flex items-center gap-3 font-code text-xs text-white/60">
+            <span class="h-px flex-1 bg-white/20"></span>or<span class="h-px flex-1 bg-white/20"></span>
+        </div>
+
+        <form action="{{ url_for('guest') }}" method="post" class="text-center">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">Continue as guest</button>
+            <p class="mt-3 font-code text-xs text-white/70">
+                Guests can open Parts {{ guest_sections|join(' and ') }}. Progress stays in this browser only.
+            </p>
+        </form>
+    </section>
+
+    <section class="animate-fade-up text-center text-3xl leading-tight text-soft-shadow [animation-delay:250ms] md:w-1/2 md:text-4xl">
+        <p>Week 16</p>
+        <p>Parallel-In, Parallel-Out</p>
+        <p>Parallel-In, Serial-Out</p>
+    </section>
+</main>
+{% endblock %}
