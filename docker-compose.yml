@@ -17,7 +17,7 @@ services:
 
   web:
     build: .
-    image: cai-web:1.0
+    image: cai-web:1.0.1
     restart: on-failure
     depends_on:
       db:
