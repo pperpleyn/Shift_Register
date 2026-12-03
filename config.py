@@ -18,7 +18,7 @@ SECRET_KEY = os.environ.get("CAI_SECRET_KEY") or secrets.token_urlsafe(48)
 DB_HOST = os.environ.get("CAI_DB_HOST", "127.0.0.1")
 DB_PORT = int(os.environ.get("CAI_DB_PORT", "3306"))
 DB_USER = os.environ.get("CAI_DB_USER", "root")
-DB_PASSWORD = os.environ.get("CAI_DB_PASSWORD", "")
+DB_PASSWORD = os.environ.get("CAI_DB_PASSWORD", "1126")
 DB_NAME = os.environ.get("CAI_DB_NAME", "cai_shift_registers")
 
 # ---- App rules ----
@@ -31,5 +31,5 @@ GUEST_SECTIONS = {1, 2}               # sections a guest may open
 # ---- Teacher side ----
 # Secret code that lets a teacher register themselves. Give it only to teachers.
 # Leave it empty to turn teacher self-registration OFF.
-TEACHER_CODE = os.environ.get("CAI_TEACHER_CODE", "")
+TEACHER_CODE = os.environ.get("CAI_TEACHER_CODE", "admin@123")
 DEFAULT_CLASS_SIZE = 40               # used until the teacher types their own number on the dashboard
