@@ -55,3 +55,17 @@ Dockerfile, docker-compose.yml
 ## Credits
 
 Background image: "mobo" by Joachim Schnurle.
+
+## Handing the app to another computer (no source, no build)
+
+```bash
+scripts\build-dist.bat        # Windows   (macOS/Linux: sh scripts/build-dist.sh)
+```
+
+This creates `dist-out/cai-dist.zip` containing the app image, the MariaDB image,
+a compose file, and `start.bat` / `start.sh`. On the target computer: install
+Docker, unzip, run the start script. Bump the `cai-web:1.0` tag in
+`docker-compose.yml` and `dist/docker-compose.yml` when you release a new version.
+
+Alternative: publish the image to a registry (Docker Hub / GitHub Container
+Registry) with `docker push` and let others `docker pull` it.
