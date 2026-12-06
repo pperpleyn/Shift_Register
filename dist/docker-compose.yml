@@ -16,7 +16,7 @@ services:
       retries: 20
 
   web:
-    image: cai-web:1.0
+    image: cai-web:latest
     pull_policy: never                # use the image loaded from cai-images.tar
     restart: on-failure
     depends_on:
