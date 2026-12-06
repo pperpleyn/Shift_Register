@@ -124,7 +124,7 @@
         btn.disabled = true;
 
         try {
-            const data = await CAI.post(`/api/quiz/${SECTION}`, { answers });
+            const data = await CAI.post({{ url_for('quiz_api', sid=section.id)|tojson }}, { answers });
             data.results.forEach(r => {
                 const fs = form.querySelector(`fieldset[data-qid="${r.id}"]`);
                 fs.querySelectorAll('label.opt').forEach(l => {
